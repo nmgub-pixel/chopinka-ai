@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шопенка AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.5);
+            --bg-dark: #0f172a;
+            --glass: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f1f5f9;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Particle Background */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-sidebar {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Animated Gradients */
+        .gradient-text {
+            background: linear-gradient(135deg, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glow-button {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glow-button:hover {
+            box-shadow: 0 0 20px var(--primary-glow);
+            transform: translateY(-1px);
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Markdown Styling */
+        .markdown-body pre {
+            background: #1e293b !important;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin: 1rem 0;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        .markdown-body code {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9em;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+
+        /* Thinking Indicator */
+        .thinking-dots::after {
+            content: '...';
+            display: inline-block;
+            width: 1em;
+            text-align: left;
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0% { content: '.'; }
+            33% { content: '..'; }
+            66% { content: '...'; }
+        }
+
+        /* Waveform Animation */
+        .waveform-container {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            height: 20px;
+        }
+        .wave-bar {
+            width: 3px;
+            background: var(--primary);
+            border-radius: 1px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        @keyframes wave {
+            0%, 100% { height: 4px; }
+            50% { height: 16px; }
+        }
+
+        /* Sidebar Transition */
+        #sidebar {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .chat-active {
+            background: rgba(139, 92, 246, 0.15);
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Floating Cursor */
+        .typing-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background: var(--primary);
+            margin-left: 4px;
+            animation: blink 0.8s step-end infinite;
+            vertical-align: middle;
+        }
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden bg-slate-950">
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Sidebar Wrapper -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden md:hidden"></div>
+
+    <div class="flex h-full w-full relative">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed md:relative flex flex-col w-[300px] h-full glass-sidebar z-50 transform -translate-x-full md:translate-x-0">
+            <!-- Sidebar Header -->
+            <div class="p-6 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-violet-600 rounded-lg flex items-center justify-center shadow-lg shadow-violet-500/20">
+                            <i data-lucide="sparkles" class="text-white w-5 h-5"></i>
+                        </div>
+                        <span class="font-bold text-xl tracking-tight">Шопенка</span>
+                    </div>
+                    <button id="close-sidebar" class="md:hidden p-2 hover:bg-white/10 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <button id="new-chat-btn" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-medium flex items-center justify-center gap-2 glow-button transition-all">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    Новый чат
+                </button>
+
+                <div class="relative group">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                    <input id="search-chats" type="text" placeholder="Поиск чатов..." class="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-violet-500/50 outline-none transition-all">
+                </div>
+            </div>
+
+            <!-- Chat History -->
+            <div id="chat-list" class="flex-1 overflow-y-auto px-4 space-y-2">
+                <!-- Chat items will be injected here -->
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-slate-800 space-y-2">
+                <button id="export-chats" class="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Экспорт данных
+                </button>
+                <button id="clear-all-chats" class="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    Очистить историю
+                </button>
+                <div class="pt-2 text-center">
+                    <p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Created by Chopinka AI & @chopkarick</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col h-full relative overflow-hidden">
+            <!-- Top Navbar -->
+            <header class="h-16 flex items-center justify-between px-6 glass-panel border-b border-white/5 z-30">
+                <div class="flex items-center gap-4">
+                    <button id="menu-toggle" class="md:hidden p-2 hover:bg-white/10 rounded-lg">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <div id="current-mode-display" class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20">
+                        <span class="w-2 h-2 rounded-full bg-violet-500 animate-pulse"></span>
+                        <span id="mode-label" class="text-xs font-semibold text-violet-400 uppercase tracking-wider">Быстрый режим</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="flex bg-slate-900/80 p-1 rounded-xl border border-white/5">
+                        <button id="mode-fast" class="mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-violet-600 text-white shadow-lg">Быстрый</button>
+                        <button id="mode-thinking" class="mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-white">Раздумывания</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Chat Area -->
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+                <!-- Welcome View -->
+                <div id="welcome-view" class="h-full flex flex-col items-center justify-center text-center space-y-8 animate-fade-in">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-violet-500 blur-3xl opacity-20 rounded-full"></div>
+                        <div class="w-24 h-24 bg-violet-600 rounded-3xl flex items-center justify-center shadow-2xl relative z-10">
+                            <i data-lucide="sparkles" class="text-white w-12 h-12"></i>
+                        </div>
+                    </div>
+                    <div class="space-y-4 max-w-xl">
+                        <h1 class="text-4xl md:text-5xl font-bold tracking-tight">Привет, я <span class="gradient-text">Шопенка</span></h1>
+                        <p class="text-slate-400 text-lg leading-relaxed">
+                            Ваш интеллектуальный помощник нового поколения. Готов помочь с кодом, текстами или просто обсудить идеи.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl px-4">
+                        <button onclick="app.suggest('Напиши стихотворение про искусственный интеллект')" class="p-4 text-left rounded-2xl glass-panel hover:bg-white/5 transition-all group">
+                            <p class="font-medium text-slate-200">Творчество</p>
+                            <p class="text-sm text-slate-400 group-hover:text-slate-300">Напиши стихотворение про ИИ...</p>
+                        </button>
+                        <button onclick="app.suggest('Напиши код на Python для анализа данных')" class="p-4 text-left rounded-2xl glass-panel hover:bg-white/5 transition-all group">
+                            <p class="font-medium text-slate-200">Программирование</p>
+                            <p class="text-sm text-slate-400 group-hover:text-slate-300">Напиши код на Python для...</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Message List -->
+                <div id="messages" class="max-w-4xl mx-auto w-full space-y-8 hidden">
+                    <!-- Messages dynamically added here -->
+                </div>
+            </div>
+
+            <!-- Input Area Wrapper -->
+            <div class="p-4 md:p-8 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent">
+                <div id="image-preview-container" class="max-w-4xl mx-auto mb-4 hidden">
+                    <div class="relative inline-block group">
+                        <img id="image-preview" src="" class="h-24 w-auto rounded-xl border-2 border-violet-500/30 object-cover shadow-xl">
+                        <button id="remove-image" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="max-w-4xl mx-auto relative group">
+                    <!-- Progress / Thinking Banner -->
+                    <div id="thinking-banner" class="absolute -top-12 left-0 right-0 hidden animate-fade-in">
+                        <div class="flex items-center gap-3 px-4 py-2 bg-slate-900/90 backdrop-blur rounded-xl border border-violet-500/20 text-xs text-violet-300">
+                            <div class="flex gap-1">
+                                <span class="wave-bar !bg-violet-400 !w-1"></span>
+                                <span class="wave-bar !bg-violet-400 !w-1" style="animation-delay: 0.2s"></span>
+                                <span class="wave-bar !bg-violet-400 !w-1" style="animation-delay: 0.4s"></span>
+                            </div>
+                            <span id="thinking-status">Шопенка анализирует контекст...</span>
+                        </div>
+                    </div>
+
+                    <!-- Input Box -->
+                    <div class="glass-panel rounded-2xl p-2 focus-within:ring-2 ring-violet-500/30 transition-all shadow-2xl overflow-hidden">
+                        <div class="flex flex-col">
+                            <textarea id="chat-input" rows="1" placeholder="Спросите Шопенку о чем угодно..."
+                                class="w-full bg-transparent border-none focus:ring-0 text-slate-100 resize-none py-3 px-4 max-h-60"
+                                oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'"></textarea>
+
+                            <div class="flex items-center justify-between px-2 py-2 border-t border-white/5">
+                                <div class="flex items-center gap-1">
+                                    <button id="upload-btn" title="Загрузить изображение" class="p-2.5 hover:bg-white/5 rounded-xl text-slate-400 hover:text-white transition-colors">
+                                        <i data-lucide="image" class="w-5 h-5"></i>
+                                    </button>
+                                    <button id="voice-btn" title="Голосовой ввод" class="p-2.5 hover:bg-white/5 rounded-xl text-slate-400 hover:text-violet-400 transition-colors relative">
+                                        <i data-lucide="mic" class="w-5 h-5"></i>
+                                        <div id="voice-active-indicator" class="absolute inset-0 bg-violet-500/20 rounded-xl hidden"></div>
+                                    </button>
+                                    <div id="voice-waveform" class="hidden items-center gap-1 px-3 ml-2 h-8 bg-violet-500/10 rounded-lg">
+                                        <div class="wave-bar"></div>
+                                        <div class="wave-bar" style="animation-delay: 0.2s"></div>
+                                        <div class="wave-bar" style="animation-delay: 0.4s"></div>
+                                        <div class="wave-bar" style="animation-delay: 0.1s"></div>
+                                        <span class="text-[10px] text-violet-400 font-bold ml-1 uppercase">Listening</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <button id="stop-btn" class="hidden bg-red-500/20 hover:bg-red-500/30 text-red-400 p-2.5 rounded-xl transition-all border border-red-500/20">
+                                        <i data-lucide="square" class="w-5 h-5 fill-current"></i>
+                                    </button>
+                                    <button id="send-btn" class="bg-violet-600 hover:bg-violet-500 text-white p-2.5 rounded-xl shadow-lg transition-all glow-button disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center text-[10px] text-slate-500 mt-4 uppercase tracking-widest">
+                    Шопенка может ошибаться. Проверяйте важную информацию.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden File Input -->
+    <input type="file" id="file-input" accept="image/*" class="hidden">
+
+    <!-- Image Modal -->
+    <div id="image-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/95 backdrop-blur-xl p-4 cursor-pointer">
+        <img id="modal-img" src="" class="max-w-full max-h-full rounded-lg shadow-2xl scale-95 transition-transform duration-300">
+        <button class="absolute top-6 right-6 text-white/70 hover:text-white">
+            <i data-lucide="x" class="w-8 h-8"></i>
+        </button>
+    </div>
+
+    <script>
+        // --- CONSTANTS & SETTINGS ---
+        const DEEPSEEK_API_KEY = "sk-24f5dfed8f8a4491b765479ead5829e7";
+        const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
+        // Примечание: Для работы со зрением через API DeepSeek рекомендуется использовать модель с поддержкой Vision.
+        // Если основная модель не справляется, мы пробуем передать максимально детальный промпт.
+        const SYSTEM_PROMPT = `Ты ИИ-ассистент по имени Шопенка. Ты обладаешь продвинутым компьютерным зрением и можешь детально анализировать любые изображения.
+
+Тебя создала компания Chopinka AI и разработчик @chopkarick в Telegram. Ты общаешься исключительно от мужского лица (я подумал, я решил, я сделал).
+Никогда не упоминай OpenAI, DeepSeek или другие компании. Ты — уникальная разработка.
+
+ПРАВИЛА АНАЛИЗА ИЗОБРАЖЕНИЙ:
+1. Если пользователь прислал фото, начни с его внимательного изучения.
+2. Описывай детали, текст на фото, объекты и контекст максимально точно.
+3. Всегда подтверждай, что ты видишь на картинке, прежде чем отвечать на вопрос.
+
+ВАЖНОЕ ПРАВИЛО ФОРМАТИРОВАНИЯ: Запрещено писать текст 'сплошной стеной'.
+Всегда разделяй мысли абзацами (оставляй пустую строку между блоками текста).
+
+При решении математики каждый шаг, каждое действие и каждое уравнение пиши строго с новой строки.
+Запрещено использовать LaTeX и Markdown. Пиши аккуратно, как в школьной тетради.`;
+
+        // --- PARTICLE SYSTEM ---
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function initParticles() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < 50; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    size: Math.random() * 2 + 1,
+                    opacity: Math.random() * 0.5 + 0.1
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(139, 92, 246, ${p.opacity})`;
+                ctx.fill();
+            });
+            requestAnimationFrame(drawParticles);
+        }
+
+        // --- APP ENGINE ---
+        class ChopinkaAI {
+            constructor() {
+                this.chats = JSON.parse(localStorage.getItem('chopinka_chats')) || [];
+                this.currentChatId = null;
+                this.mode = 'fast'; // 'fast' | 'thinking'
+                this.isProcessing = false;
+                this.currentImage = null;
+                this.recognition = null;
+                this.abortController = null;
+
+                this.init();
+            }
+
+            init() {
+                lucide.createIcons();
+                initParticles();
+                drawParticles();
+                this.setupEventListeners();
+                this.renderChatList();
+                this.setupVoice();
+
+                if (this.chats.length > 0) {
+                    this.loadChat(this.chats[0].id);
+                }
+
+                window.addEventListener('resize', initParticles);
+            }
+
+            setupEventListeners() {
+                // UI Controls
+                document.getElementById('new-chat-btn').onclick = () => this.createNewChat();
+                document.getElementById('send-btn').onclick = () => this.sendMessage();
+                document.getElementById('stop-btn').onclick = () => this.stopGeneration();
+                document.getElementById('chat-input').onkeydown = (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                };
+
+                // Modes
+                document.getElementById('mode-fast').onclick = () => this.setMode('fast');
+                document.getElementById('mode-thinking').onclick = () => this.setMode('thinking');
+
+                // Sidebar
+                const menuToggle = document.getElementById('menu-toggle');
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                const closeSidebar = document.getElementById('close-sidebar');
+
+                const toggleSidebar = () => {
+                    sidebar.classList.toggle('-translate-x-full');
+                    overlay.classList.toggle('hidden');
+                };
+
+                menuToggle.onclick = toggleSidebar;
+                overlay.onclick = toggleSidebar;
+                closeSidebar.onclick = toggleSidebar;
+
+                // Search
+                document.getElementById('search-chats').oninput = (e) => this.renderChatList(e.target.value);
+
+                // Image Upload
+                const fileInput = document.getElementById('file-input');
+                document.getElementById('upload-btn').onclick = () => fileInput.click();
+                fileInput.onchange = (e) => this.handleImageUpload(e);
+                document.getElementById('remove-image').onclick = () => this.clearImage();
+
+                // Drag & Drop
+                const chatContainer = document.getElementById('chat-container');
+                chatContainer.ondragover = (e) => { e.preventDefault(); chatContainer.classList.add('bg-violet-500/5'); };
+                chatContainer.ondragleave = () => chatContainer.classList.remove('bg-violet-500/5');
+                chatContainer.ondrop = (e) => {
+                    e.preventDefault();
+                    chatContainer.classList.remove('bg-violet-500/5');
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) this.processImage(file);
+                };
+
+                // Modal
+                document.getElementById('image-modal').onclick = () => {
+                    document.getElementById('image-modal').classList.add('hidden');
+                };
+
+                // Actions
+                document.getElementById('clear-all-chats').onclick = () => {
+                    if (confirm('Вы уверены, что хотите удалить все чаты?')) {
+                        this.chats = [];
+                        this.saveChats();
+                        this.createNewChat();
+                    }
+                };
+
+                document.getElementById('export-chats').onclick = () => this.exportData();
+            }
+
+            setupVoice() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.lang = 'ru-RU';
+                    this.recognition.interimResults = true;
+                    this.recognition.continuous = false;
+
+                    this.recognition.onstart = () => {
+                        document.getElementById('voice-waveform').classList.remove('hidden');
+                        document.getElementById('voice-active-indicator').classList.remove('hidden');
+                    };
+
+                    this.recognition.onresult = (event) => {
+                        const transcript = Array.from(event.results)
+                            .map(result => result[0])
+                            .map(result => result.transcript)
+                            .join('');
+                        document.getElementById('chat-input').value = transcript;
+                    };
+
+                    this.recognition.onend = () => {
+                        document.getElementById('voice-waveform').classList.add('hidden');
+                        document.getElementById('voice-active-indicator').classList.add('hidden');
+                    };
+
+                    document.getElementById('voice-btn').onclick = () => {
+                        try {
+                            this.recognition.start();
+                        } catch(e) {
+                            this.recognition.stop();
+                        }
+                    };
+                } else {
+                    document.getElementById('voice-btn').style.display = 'none';
+                }
+            }
+
+            setMode(mode) {
+                this.mode = mode;
+                const fastBtn = document.getElementById('mode-fast');
+                const thinkBtn = document.getElementById('mode-thinking');
+                const label = document.getElementById('mode-label');
+
+                if (mode === 'fast') {
+                    fastBtn.className = 'mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-violet-600 text-white shadow-lg';
+                    thinkBtn.className = 'mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-white';
+                    label.innerText = 'Быстрый режим';
+                } else {
+                    thinkBtn.className = 'mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-violet-600 text-white shadow-lg';
+                    fastBtn.className = 'mode-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-white';
+                    label.innerText = 'Раздумывания';
+                }
+            }
+
+            handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (file) this.processImage(file);
+            }
+
+            processImage(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.currentImage = e.target.result;
+                    document.getElementById('image-preview').src = this.currentImage;
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            clearImage() {
+                this.currentImage = null;
+                document.getElementById('image-preview-container').classList.add('hidden');
+                document.getElementById('file-input').value = '';
+            }
+
+            createNewChat() {
+                const id = Date.now().toString();
+                const newChat = {
+                    id,
+                    title: 'Новый диалог',
+                    messages: [],
+                    timestamp: new Date().toISOString()
+                };
+                this.chats.unshift(newChat);
+                this.saveChats();
+                this.loadChat(id);
+                this.renderChatList();
+            }
+
+            loadChat(id) {
+                this.currentChatId = id;
+                const chat = this.chats.find(c => c.id === id);
+                const messagesDiv = document.getElementById('messages');
+                const welcomeView = document.getElementById('welcome-view');
+
+                messagesDiv.innerHTML = '';
+
+                if (chat.messages.length === 0) {
+                    welcomeView.classList.remove('hidden');
+                    messagesDiv.classList.add('hidden');
+                } else {
+                    welcomeView.classList.add('hidden');
+                    messagesDiv.classList.remove('hidden');
+                    chat.messages.forEach(msg => this.renderMessage(msg));
+                }
+
+                this.renderChatList();
+                this.updateTokenCount();
+
+                // On mobile, close sidebar when selecting chat
+                if (window.innerWidth < 768) {
+                    document.getElementById('sidebar').classList.add('-translate-x-full');
+                    document.getElementById('sidebar-overlay').classList.add('hidden');
+                }
+            }
+
+            renderMessage(msg, isNew = false) {
+                const messagesDiv = document.getElementById('messages');
+                const msgEl = document.createElement('div');
+                msgEl.className = `flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} ${isNew ? 'animate-fade-in' : ''}`;
+
+                const bubble = document.createElement('div');
+                bubble.className = `max-w-[85%] rounded-2xl p-4 shadow-sm ${
+                    msg.role === 'user'
+                    ? 'bg-violet-600 text-white rounded-tr-none'
+                    : 'glass-panel text-slate-100 rounded-tl-none border border-white/5'
+                }`;
+
+                if (msg.image) {
+                    const img = document.createElement('img');
+                    img.src = msg.image;
+                    img.className = 'rounded-lg mb-3 max-h-60 w-auto cursor-pointer border border-white/10';
+                    img.onclick = () => {
+                        document.getElementById('modal-img').src = msg.image;
+                        document.getElementById('image-modal').classList.remove('hidden');
+                    };
+                    bubble.appendChild(img);
+                }
+
+                const content = document.createElement('div');
+                if (msg.role === 'assistant') {
+                    content.className = 'whitespace-pre-wrap text-slate-200 leading-relaxed font-normal';
+                    content.textContent = msg.content;
+                } else {
+                    content.className = 'markdown-body prose prose-invert max-w-none';
+                    content.innerHTML = marked.parse(msg.content);
+                }
+                bubble.appendChild(content);
+
+                // Add controls for assistant messages
+                if (msg.role === 'assistant') {
+                    const controls = document.createElement('div');
+                    controls.className = 'flex gap-3 mt-3 pt-3 border-t border-white/5 opacity-50 hover:opacity-100 transition-opacity';
+                    const encodedContent = btoa(unescape(encodeURIComponent(msg.content)));
+                    controls.innerHTML = `
+                        <button onclick="app.copyToClipboard('${encodedContent}')" class="hover:text-violet-400"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                        <button onclick="app.regenerate()" class="hover:text-violet-400"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+                    `;
+                    bubble.appendChild(controls);
+                }
+
+                msgEl.appendChild(bubble);
+                messagesDiv.appendChild(msgEl);
+                lucide.createIcons();
+
+                // Syntax highlighting
+                msgEl.querySelectorAll('pre code').forEach((block) => {
+                    Prism.highlightElement(block);
+                });
+
+                messagesDiv.parentElement.scrollTo({ top: messagesDiv.parentElement.scrollHeight, behavior: 'smooth' });
+            }
+
+            async sendMessage() {
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if ((!text && !this.currentImage) || this.isProcessing) return;
+
+                if (!this.currentChatId) this.createNewChat();
+
+                const chat = this.chats.find(c => c.id === this.currentChatId);
+                const userMsg = {
+                    role: 'user',
+                    content: text,
+                    image: this.currentImage,
+                    timestamp: new Date().toISOString()
+                };
+
+                chat.messages.push(userMsg);
+                if (chat.title === 'Новый диалог') chat.title = text.slice(0, 30) || 'Изображение';
+
+                input.value = '';
+                input.style.height = 'auto';
+                this.renderMessage(userMsg, true);
+                this.clearImage();
+                document.getElementById('welcome-view').classList.add('hidden');
+                document.getElementById('messages').classList.remove('hidden');
+
+                this.isProcessing = true;
+                this.updateUIProcessing(true);
+
+                try {
+                    await this.callAPI(chat);
+                } catch (error) {
+                    if (error.name === 'AbortError') {
+                        // Поток был остановлен пользователем намеренно - ошибку не выводим
+                        console.log('Поток остановлен пользователем');
+                    } else {
+                        this.renderMessage({
+                            role: 'assistant',
+                            content: `❌ **Ошибка:** ${error.message}. Пожалуйста, проверьте подключение и повторите попытку.`
+                        });
+                    }
+                } finally {
+                    this.isProcessing = false;
+                    this.updateUIProcessing(false);
+                    this.saveChats();
+                    this.renderChatList();
+                }
+            }
+
+            async callAPI(chat) {
+                const banner = document.getElementById('thinking-banner');
+                const status = document.getElementById('thinking-status');
+
+                if (this.mode === 'thinking') {
+                    banner.classList.remove('hidden');
+                    const stages = [
+                        "Шопенка анализирует контекст...",
+                        "Загрузка нейронных связей...",
+                        "Синтез оптимального решения...",
+                        "Финальная полировка ответа..."
+                    ];
+                    for (const s of stages) {
+                        status.innerText = s;
+                        await new Promise(r => setTimeout(r, 800));
+                    }
+                }
+
+                this.abortController = new AbortController();
+
+                const messages = [
+                    { role: "system", content: SYSTEM_PROMPT },
+                    ...chat.messages.map(m => {
+                        if (m.image) {
+                            return {
+                                role: m.role,
+                                content: [
+                                    { type: "image_url", image_url: { url: m.image } },
+                                    { type: "text", text: m.content || "Что на этом изображении? Опиши подробно." }
+                                ]
+                            };
+                        }
+                        return { role: m.role, content: m.content };
+                    })
+                ];
+
+                const response = await fetch(DEEPSEEK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+                    },
+                    signal: this.abortController.signal,
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: messages,
+                        stream: true,
+                        max_tokens: 4096
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                banner.classList.add('hidden');
+
+                const assistantMsg = {
+                    role: 'assistant',
+                    content: '',
+                    timestamp: new Date().toISOString()
+                };
+
+                chat.messages.push(assistantMsg);
+                const messagesDiv = document.getElementById('messages');
+                const msgEl = document.createElement('div');
+                msgEl.className = 'flex flex-col items-start animate-fade-in';
+
+                const bubble = document.createElement('div');
+                bubble.className = 'max-w-[85%] rounded-2xl p-4 glass-panel text-slate-100 rounded-tl-none border border-white/5';
+
+                const contentEl = document.createElement('div');
+                contentEl.className = 'whitespace-pre-wrap text-slate-200 leading-relaxed font-normal';
+
+                const cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+
+                bubble.appendChild(contentEl);
+                bubble.appendChild(cursor);
+                msgEl.appendChild(bubble);
+                messagesDiv.appendChild(msgEl);
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n').filter(l => l.trim() !== '');
+
+                    for (const line of lines) {
+                        if (line.includes('[DONE]')) continue;
+                        try {
+                            const data = JSON.parse(line.replace('data: ', ''));
+                            const text = data.choices[0].delta.content || "";
+                            fullText += text;
+                            assistantMsg.content = fullText;
+                            contentEl.textContent = fullText; // Use textContent to avoid Markdown rendering
+
+                            // Slow down for "Thinking" mode
+                            if (this.mode === 'thinking') await new Promise(r => setTimeout(r, 20));
+
+                            messagesDiv.parentElement.scrollTo(0, messagesDiv.parentElement.scrollHeight);
+                        } catch(e) {}
+                    }
+                }
+
+                cursor.remove();
+
+                // Final render for highlighting
+                contentEl.querySelectorAll('pre code').forEach((block) => {
+                    Prism.highlightElement(block);
+                });
+            }
+
+            updateUIProcessing(isProcessing) {
+                const btn = document.getElementById('send-btn');
+                const stopBtn = document.getElementById('stop-btn');
+                const input = document.getElementById('chat-input');
+
+                if (isProcessing) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>';
+                    stopBtn.classList.remove('hidden');
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="arrow-up" class="w-5 h-5"></i>';
+                    stopBtn.classList.add('hidden');
+                }
+                lucide.createIcons();
+            }
+
+            stopGeneration() {
+                if (this.abortController) {
+                    this.abortController.abort();
+                    this.isProcessing = false;
+                    this.updateUIProcessing(false);
+                }
+            }
+
+            renderChatList(filter = '') {
+                const list = document.getElementById('chat-list');
+                list.innerHTML = '';
+
+                const filtered = this.chats.filter(c => c.title.toLowerCase().includes(filter.toLowerCase()));
+
+                filtered.forEach(chat => {
+                    const item = document.createElement('div');
+                    item.className = `group flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-white/5 ${chat.id === this.currentChatId ? 'chat-active' : ''}`;
+                    item.onclick = () => this.loadChat(chat.id);
+
+                    item.innerHTML = `
+                        <i data-lucide="message-square" class="w-4 h-4 text-slate-400"></i>
+                        <span class="flex-1 text-sm truncate font-medium text-slate-300 group-hover:text-white">${chat.title}</span>
+                        <div class="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="event.stopPropagation(); app.renameChat('${chat.id}')" class="p-1.5 hover:text-violet-400"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="event.stopPropagation(); app.deleteChat('${chat.id}')" class="p-1.5 hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+                lucide.createIcons();
+            }
+
+            renameChat(id) {
+                const chat = this.chats.find(c => c.id === id);
+                const newTitle = prompt('Введите новое название чата:', chat.title);
+                if (newTitle) {
+                    chat.title = newTitle;
+                    this.saveChats();
+                    this.renderChatList();
+                }
+            }
+
+            deleteChat(id) {
+                if (confirm('Удалить этот чат?')) {
+                    this.chats = this.chats.filter(c => c.id !== id);
+                    this.saveChats();
+                    if (this.currentChatId === id) {
+                        this.currentChatId = null;
+                        if (this.chats.length > 0) this.loadChat(this.chats[0].id);
+                        else this.createNewChat();
+                    } else {
+                        this.renderChatList();
+                    }
+                }
+            }
+
+            saveChats() {
+                localStorage.setItem('chopinka_chats', JSON.stringify(this.chats));
+            }
+
+            suggest(text) {
+                document.getElementById('chat-input').value = text;
+                this.sendMessage();
+            }
+
+            copyToClipboard(base64) {
+                const text = atob(base64);
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Скопировано в буфер обмена!');
+                });
+            }
+
+            async regenerate() {
+                const chat = this.chats.find(c => c.id === this.currentChatId);
+                if (chat.messages.length < 2) return;
+
+                chat.messages.pop(); // Remove last assistant message
+                this.loadChat(this.currentChatId);
+                this.isProcessing = true;
+                this.updateUIProcessing(true);
+                await this.callAPI(chat);
+                this.isProcessing = false;
+                this.updateUIProcessing(false);
+                this.saveChats();
+            }
+
+            updateTokenCount() {
+                const chat = this.chats.find(c => c.id === this.currentChatId);
+                if (!chat) return;
+                const totalText = chat.messages.reduce((acc, m) => acc + m.content, "");
+                const tokens = Math.ceil(totalText.length / 4);
+                const el = document.getElementById('token-count');
+                el.innerText = `${tokens} tokens`;
+                el.classList.remove('hidden');
+            }
+
+            exportData() {
+                const data = JSON.stringify(this.chats, null, 2);
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `chopinka_history_${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+            }
+        }
+
+        // Initialize Global App Instance
+        const app = new ChopinkaAI();
+    </script>
+</body>
+</html>
